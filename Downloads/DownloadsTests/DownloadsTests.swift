@@ -7,6 +7,7 @@
 
 import XCTest
 import Combine
+import SwiftUI
 import OEXFoundation
 @testable import Downloads
 @testable import Core
@@ -530,4 +531,98 @@ final class DownloadsTests: XCTestCase {
             courseProgress: nil
         )
     }
+
+    // MARK: - Removing a downloaded course
+
+    private func presentedRemovalDialog() async -> DownloadActionView? {
+        let router = PresentingDownloadsRouter()
+        viewModel = AppDownloadsViewModel(
+            interactor: DownloadsInteractor(repository: DownloadsRepositoryMock()),
+            courseManager: courseManager,
+            downloadManager: downloadManager,
+            connectivity: connectivity,
+            downloadsHelper: downloadsHelper,
+            router: router,
+            storage: DownloadsStorageMock(),
+            analytics: DownloadsAnalyticsMock()
+        )
+
+        await viewModel.removeDownload(courseID: "course1")
+
+        XCTAssertEqual(router.presentedViews.count, 1)
+        return router.presentedViews.last as? DownloadActionView
+    }
+
+    func testRemoveDownload_WhenOffline_ShouldWarnThatTheCourseCannotBeOpenedUntilOnline() async {
+        connectivity.isInternetAvaliable = false
+
+        let dialog = await presentedRemovalDialog()
+
+        XCTAssertEqual(dialog?.showsOfflineWarning, true)
+    }
+
+    func testRemoveDownload_WhenOnline_ShouldShowTheUsualDialog() async {
+        let dialog = await presentedRemovalDialog()
+
+        XCTAssertEqual(dialog?.showsOfflineWarning, false)
+    }
+}
+
+/// Records the views the screen presents; the shared router mock throws them away.
+@MainActor
+private final class PresentingDownloadsRouter: DownloadsRouter {
+    private(set) var presentedViews: [any View] = []
+
+    func presentView(transitionStyle: UIModalTransitionStyle, view: any View, completion: (() -> Void)?) {
+        presentedViews.append(view)
+    }
+
+    func presentView(transitionStyle: UIModalTransitionStyle, animated: Bool, content: () -> any View) {
+        presentedViews.append(content())
+    }
+
+    func showCourseScreens(
+        courseID: String,
+        hasAccess: Bool?,
+        courseStart: Date?,
+        courseEnd: Date?,
+        enrollmentStart: Date?,
+        enrollmentEnd: Date?,
+        title: String,
+        courseRawImage: String?,
+        showDates: Bool,
+        lastVisitedBlockID: String?
+    ) {}
+    func showSettings() {}
+    func backToRoot(animated: Bool) {}
+    func back(animated: Bool) {}
+    func backWithFade() {}
+    func dismiss(animated: Bool) {}
+    func removeLastView(controllers: Int) {}
+    func showMainOrWhatsNewScreen(sourceScreen: LogistrationSourceScreen, postLoginData: PostLoginData?) {}
+    func showStartupScreen() {}
+    func showLoginScreen(sourceScreen: LogistrationSourceScreen) {}
+    func showRegisterScreen(sourceScreen: LogistrationSourceScreen) {}
+    func showForgotPasswordScreen() {}
+    func showDiscoveryScreen(searchQuery: String?, sourceScreen: LogistrationSourceScreen) {}
+    func showWebBrowser(title: String, url: URL) {}
+    func showSSOWebBrowser(title: String) {}
+    func presentAlert(
+        alertTitle: String,
+        alertMessage: String,
+        positiveAction: String,
+        onCloseTapped: @escaping () -> Void,
+        firstButtonTapped: @escaping () -> Void,
+        type: AlertViewType
+    ) {}
+    func presentAlert(
+        alertTitle: String,
+        alertMessage: String,
+        nextSectionName: String?,
+        action: String,
+        image: SwiftUI.Image,
+        onCloseTapped: @escaping () -> Void,
+        firstButtonTapped: @escaping () -> Void,
+        nextSectionTapped: @escaping () -> Void
+    ) {}
 }

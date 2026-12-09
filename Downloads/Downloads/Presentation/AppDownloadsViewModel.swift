@@ -712,6 +712,7 @@ public final class AppDownloadsViewModel {
                 courseBlocks: [],
                 courseName: courseName,
                 downloadedSize: Int(downloadedSize),
+                isOffline: !connectivity.isInternetAvaliable,
                 action: { [weak self] in
                     guard let self else { return }
                     self.router.dismiss(animated: true)
