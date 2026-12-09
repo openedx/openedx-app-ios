@@ -620,15 +620,17 @@ final class CourseContainerViewModelTests: XCTestCase {
 
     private func makeViewModel(
         manager: DownloadManagerProtocol = DownloadManagerMock(),
-        interactor: CourseInteractorProtocolMock = CourseInteractorProtocolMock()
+        interactor: CourseInteractorProtocolMock = CourseInteractorProtocolMock(),
+        router: CourseRouterMock? = nil,
+        isOnline: Bool = true
     ) -> CourseContainerViewModel {
         let connectivity = ConnectivityProtocolMock()
-        connectivity.isInternetAvaliable = true
-        connectivity.internetReachableSubject = .init(.reachable)
+        connectivity.isInternetAvaliable = isOnline
+        connectivity.internetReachableSubject = .init(isOnline ? .reachable : .notReachable)
         return CourseContainerViewModel(
             interactor: interactor,
             authInteractor: AuthInteractorProtocolMock(),
-            router: CourseRouterMock(),
+            router: router ?? CourseRouterMock(),
             analytics: CourseAnalyticsMock(),
             config: ConfigMock(),
             connectivity: connectivity,
@@ -757,5 +759,67 @@ final class CourseContainerViewModelTests: XCTestCase {
 
         XCTAssertEqual(structure?.id, saved.id)
         XCTAssertEqual(interactor.getLoadedCourseBlocksCallCount, 1)
+    }
+
+    // MARK: - Removing downloads
+
+    private func presentedRemovalDialog(
+        isOnline: Bool,
+        remove: (CourseContainerViewModel) async -> Void
+    ) async -> DownloadActionView? {
+        let router = CourseRouterMock()
+        let presented = PresentedViews()
+        router.presentViewHandler = { _, view, _ in presented.append(view) }
+        let viewModel = makeViewModel(router: router, isOnline: isOnline)
+        viewModel.courseStructure = course(withAssignment: [block("video", .video, completion: 0)])
+
+        await remove(viewModel)
+
+        XCTAssertEqual(router.presentViewCallCount, 1)
+        return presented.last as? DownloadActionView
+    }
+
+    func testRemovingADownloadedBlockOffline_warnsThatItCannotBeOpenedUntilOnline() async {
+        let dialog = await presentedRemovalDialog(isOnline: false) { viewModel in
+            await viewModel.removeBlock(self.block("video", .video, completion: 0))
+        }
+        XCTAssertEqual(dialog?.showsOfflineWarning, true)
+    }
+
+    func testRemovingADownloadedBlockOnline_showsTheUsualDialog() async {
+        let dialog = await presentedRemovalDialog(isOnline: true) { viewModel in
+            await viewModel.removeBlock(self.block("video", .video, completion: 0))
+        }
+        XCTAssertEqual(dialog?.showsOfflineWarning, false)
+    }
+
+    func testRemovingAllDownloadsOffline_warnsThatTheyCannotBeOpenedUntilOnline() async {
+        let dialog = await presentedRemovalDialog(isOnline: false) { viewModel in
+            await viewModel.removeAllBlocks()
+        }
+        XCTAssertEqual(dialog?.showsOfflineWarning, true)
+    }
+
+    func testRemovingADownloadedSectionOffline_warnsThatItCannotBeOpenedUntilOnline() async {
+        let dialog = await presentedRemovalDialog(isOnline: false) { viewModel in
+            await viewModel.download(state: .finished, blocks: [], sequentials: [])
+        }
+        XCTAssertEqual(dialog?.showsOfflineWarning, true)
+    }
+}
+
+/// Collects what the router was asked to present; the router mock calls back off the main actor.
+private final class PresentedViews: @unchecked Sendable {
+    private let lock = NSLock()
+    private var views: [any View] = []
+
+    func append(_ view: any View) {
+        lock.lock(); defer { lock.unlock() }
+        views.append(view)
+    }
+
+    var last: (any View)? {
+        lock.lock(); defer { lock.unlock() }
+        return views.last
     }
 }
