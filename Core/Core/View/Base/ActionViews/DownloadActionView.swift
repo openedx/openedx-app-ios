@@ -27,6 +27,7 @@ public struct DownloadActionView: View {
     private let courseBlocks: [CourseBlock]
     private let courseName: String?
     private let downloadedSize: Int?
+    private let isOffline: Bool
     private let action: () -> Void
     private let cancel: () -> Void
     @State private var fadeEffect: Bool = false
@@ -37,6 +38,7 @@ public struct DownloadActionView: View {
         actionType: ContentActionType,
         sequentials: [CourseSequential],
         downloadedSize: Int? = nil,
+        isOffline: Bool = false,
         action: @escaping () -> Void,
         cancel: @escaping () -> Void
     ) {
@@ -47,6 +49,7 @@ public struct DownloadActionView: View {
         self.action = action
         self.cancel = cancel
         self.downloadedSize = downloadedSize
+        self.isOffline = isOffline
     }
     
     public init(
@@ -54,6 +57,7 @@ public struct DownloadActionView: View {
         courseBlocks: [CourseBlock],
         courseName: String? = nil,
         downloadedSize: Int? = nil,
+        isOffline: Bool = false,
         action: @escaping () -> Void,
         cancel: @escaping () -> Void
     ) {
@@ -64,8 +68,15 @@ public struct DownloadActionView: View {
         self.action = action
         self.cancel = cancel
         self.downloadedSize = downloadedSize
+        self.isOffline = isOffline
     }
     
+    /// Removing downloads while offline takes the content away until the device reconnects,
+    /// so that dialog is raised to an alert with an extra warning.
+    public var showsOfflineWarning: Bool {
+        actionType == .remove && isOffline
+    }
+
     public var body: some View {
         ZStack(alignment: .center) {
             Color.black.opacity(fadeEffect ? 0.15 : 0)
@@ -92,6 +103,12 @@ public struct DownloadActionView: View {
                         .resizable()
                         .scaledToFit()
                         .frame(width: 22)
+                }
+                if showsOfflineWarning {
+                    CoreAssets.reportOctagon.swiftUIImage
+                        .scaledToFit()
+                        .foregroundStyle(Theme.Colors.alert)
+                        .accessibilityHidden(true)
                 }
                 Text(headerTitle)
                     .font(Theme.Fonts.titleLarge)
@@ -240,7 +257,9 @@ public struct DownloadActionView: View {
     private var descriptionText: String {
         switch actionType {
         case .remove:
-            return CoreLocalization.Course.Alert.removeDescription(totalSize)
+            let description = CoreLocalization.Course.Alert.removeDescription(totalSize)
+            guard showsOfflineWarning else { return description }
+            return CoreLocalization.Course.Alert.removeOfflineWarning + "\n\n" + description
         case .confirmDownload:
             return CoreLocalization.Course.Alert.confirmDownloadDescription(totalSize)
         case .confirmDownloadCellular:

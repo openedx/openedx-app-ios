@@ -82,6 +82,8 @@ public enum CoreLocalization {
       public static func removeDescription(_ p1: Any) -> String {
         return CoreLocalization.tr("Localizable", "COURSE.ALERT.REMOVE_DESCRIPTION", String(describing: p1), fallback: "Removing this content will free up %@.")
       }
+      /// You will not be able to access this content until you are back online.
+      public static let removeOfflineWarning = CoreLocalization.tr("Localizable", "COURSE.ALERT.REMOVE_OFFLINE_WARNING", fallback: "You will not be able to access this content until you are back online.")
       /// Remove Offline Content?
       public static let removeTitle = CoreLocalization.tr("Localizable", "COURSE.ALERT.REMOVE_TITLE", fallback: "Remove Offline Content?")
       /// Try again

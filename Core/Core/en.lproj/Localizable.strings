@@ -180,6 +180,7 @@
 "COURSE.ALERT.CONFIRM_DOWNLOAD_CELLULAR_TITLE" = "Download on Cellular?";
 
 "COURSE.ALERT.REMOVE_DESCRIPTION" = "Removing this content will free up %@.";
+"COURSE.ALERT.REMOVE_OFFLINE_WARNING" = "You will not be able to access this content until you are back online.";
 "COURSE.ALERT.CONFIRM_DOWNLOAD_DESCRIPTION" = "Downloading this %@ of content will save available blocks offline.";
 "COURSE.ALERT.CONFIRM_DOWNLOAD_CELLULAR_DESCRIPTION" = "Downloading this content will use %@ of cellular data.";
 

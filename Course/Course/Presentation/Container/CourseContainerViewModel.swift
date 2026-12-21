@@ -815,6 +815,7 @@ extension CourseTab {
                 actionType: .remove,
                 sequentials: sequentials,
                 downloadedSize: courseHelper.sizeFor(sequentials: sequentials),
+                isOffline: !connectivity.isInternetAvaliable,
                 action: { [weak self] in
                     guard let self else { return }
                     if let courseID = self.courseStructure?.id {
@@ -1046,6 +1047,7 @@ extension CourseTab {
                 actionType: .remove,
                 courseBlocks: [block],
                 downloadedSize: courseHelper.sizeFor(blocks: [block]),
+                isOffline: !connectivity.isInternetAvaliable,
                 action: { [weak self] in
                     guard let self else { return }
                     withAnimation(.linear(duration: 0.3)) {
@@ -1085,6 +1087,7 @@ extension CourseTab {
                 courseBlocks: blocksToRemove,
                 courseName: courseStructure?.displayName ?? "",
                 downloadedSize: totalSize,
+                isOffline: !connectivity.isInternetAvaliable,
                 action: { [weak self] in
                     guard let self else { return }
                     Task {
